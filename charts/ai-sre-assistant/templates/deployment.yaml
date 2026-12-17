@@ -20,7 +20,6 @@ spec:
         {{- toYaml . | nindent 8 }}
       {{- end }}
       containers:
-      containers:
         - name: ai-sre-assistant
           image: "{{ .Values.image.repository }}:{{ required "image.tag is required" .Values.image.tag }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
