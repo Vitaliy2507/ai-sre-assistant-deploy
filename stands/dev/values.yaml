@@ -1,0 +1,13 @@
+replicaCount: 1
+
+image:
+  tag: "3477adda84942f56bab16662570ee34caaba2ca4"
+
+imagePullSecrets:
+  - name: ghcr-pull-secret
+
+config:
+  LLM_BASE_URL: "http://host.minikube.internal:11434"
+  LLM_MODEL: "qwen3:8b"
+  EMBEDDING_BASE_URL: "http://host.minikube.internal:11434"
+  EMBEDDING_MODEL: "nomic-embed-text"

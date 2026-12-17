@@ -1,0 +1,40 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: ai-sre-assistant
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions:
+    - missingkey=error
+
+  generators:
+    - git:
+        repoURL: https://github.com/Vitaliy2507/ai-sre-assistant-deploy.git
+        revision: main
+        directories:
+          - path: stands/dev
+
+  template:
+    metadata:
+      name: 'ai-sre-assistant-{{ .path.basename }}'
+    spec:
+      project: ai-sre-assistant
+
+      source:
+        repoURL: https://github.com/Vitaliy2507/ai-sre-assistant-deploy.git
+        targetRevision: main
+        path: charts/ai-sre-assistant
+        helm:
+          valueFiles:
+            - '../../stands/{{ .path.basename }}/values.yaml'
+
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: 'ai-sre-{{ .path.basename }}'
+
+      syncPolicy:
+        automated:
+          enabled: true
+          prune: false
+          selfHeal: true
