@@ -1,7 +1,7 @@
 replicaCount: 1
 
 image:
-  tag: "3477adda84942f56bab16662570ee34caaba2ca4"
+  tag: "b5179e5e649d1efaca52a275f88a6a9198a4de9f"
 
 imagePullSecrets:
   - name: ghcr-pull-secret
