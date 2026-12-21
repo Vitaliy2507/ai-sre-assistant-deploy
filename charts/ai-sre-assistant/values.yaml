@@ -21,4 +21,9 @@ resources:
     cpu: 500m
     memory: 512Mi
 
+serviceMonitor:
+  enabled: false
+  release: monitoring
+  interval: 30s
+
 config: {}
