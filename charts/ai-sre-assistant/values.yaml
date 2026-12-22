@@ -26,4 +26,7 @@ serviceMonitor:
   release: monitoring
   interval: 30s
 
+grafanaDashboard:
+  enabled: false  
+
 config: {}
