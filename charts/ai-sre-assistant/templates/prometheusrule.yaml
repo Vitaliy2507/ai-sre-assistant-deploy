@@ -1,0 +1,101 @@
+{{- if .Values.prometheusRule.enabled }}
+{{- $errorRate := .Values.prometheusRule.llmErrorRate }}
+{{- $latency := .Values.prometheusRule.llmLatency }}
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: {{ .Release.Name }}-prometheus-rule
+  labels:
+    release: {{ .Values.prometheusRule.release | quote }}
+spec:
+  groups:
+    - name: {{ .Release.Name }}-alerts
+      rules:
+        - alert: AIServiceDown
+          expr: |
+            (
+              sum(up{
+                job="{{ .Release.Name }}",
+                namespace="{{ .Release.Namespace }}"
+              }) == 0
+              or
+              absent(up{
+                job="{{ .Release.Name }}",
+                namespace="{{ .Release.Namespace }}"
+              })
+            )
+            and on()
+            (
+              kube_deployment_spec_replicas{
+                namespace="{{ .Release.Namespace }}",
+                deployment="{{ .Release.Name }}"
+              } > 0
+            )
+          for: {{ .Values.prometheusRule.serviceDown.for | quote }}
+          labels:
+            severity: critical
+            service: {{ .Release.Name | quote }}
+            namespace: {{ .Release.Namespace | quote }}
+          annotations:
+            summary: AI SRE Assistant service is down
+            description: The AI SRE Assistant service has been down for at least {{ .Values.prometheusRule.serviceDown.for }}. Please investigate the issue.
+        - alert: HighLLMErrorRate
+          expr: |
+            (
+              sum(increase(ai_llm_requests_total{
+                namespace="{{ .Release.Namespace }}",
+                job="{{ .Release.Name }}",
+                status=~"error|timeout"
+              }[{{ $errorRate.window }}]))
+              /
+              sum(increase(ai_llm_requests_total{
+                namespace="{{ .Release.Namespace }}",
+                job="{{ .Release.Name }}",
+                status=~"success|error|timeout"
+              }[{{ $errorRate.window }}]))
+            ) > {{ $errorRate.threshold }}
+            and
+            (
+              sum(increase(ai_llm_requests_total{
+                namespace="{{ .Release.Namespace }}",
+                job="{{ .Release.Name }}",
+                status=~"success|error|timeout"
+              }[{{ $errorRate.window }}])) >= {{ $errorRate.minRequests }}
+            )
+          for: {{ $errorRate.for | quote }}
+          labels:
+            severity: warning
+            service: {{ .Release.Name | quote }}
+            namespace: {{ .Release.Namespace | quote }}
+          annotations:
+            summary: High LLM request error rate
+            description: LLM request error rate exceeds {{ mulf $errorRate.threshold 100 }}% over the last {{ $errorRate.window }}.
+        - alert: HighLLMLatency
+          expr: |
+            histogram_quantile(
+              0.95,
+              sum by (le) (
+                rate(ai_llm_request_duration_seconds_bucket{
+                  namespace="{{ .Release.Namespace }}",
+                  job="{{ .Release.Name }}",
+                  status="success"
+                }[{{ $latency.window }}])
+              )
+            ) > {{ $latency.threshold }}
+            and
+            (
+              sum(increase(ai_llm_request_duration_seconds_count{
+                namespace="{{ .Release.Namespace }}",
+                job="{{ .Release.Name }}",
+                status="success"
+              }[{{ $latency.window }}])) >= {{ $latency.minRequests }}
+            )
+          for: {{ $latency.for | quote }}
+          labels:
+            severity: warning
+            service: {{ .Release.Name | quote }}
+            namespace: {{ .Release.Namespace | quote }}
+          annotations:
+            summary: High latency in LLM service
+            description: The 95th percentile of successful LLM request durations exceeds {{ $latency.threshold }} seconds over the last {{ $latency.window }}.
+{{- end }}

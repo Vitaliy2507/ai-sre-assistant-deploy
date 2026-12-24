@@ -29,4 +29,23 @@ serviceMonitor:
 grafanaDashboard:
   enabled: false  
 
+prometheusRule:
+  enabled: false
+  release: monitoring
+
+  serviceDown:
+    for: 2m
+
+  llmErrorRate:
+    threshold: 0.05
+    minRequests: 20
+    window: 15m
+    for: 5m
+
+  llmLatency:
+    threshold: 60
+    minRequests: 20
+    window: 15m
+    for: 5m
+
 config: {}
