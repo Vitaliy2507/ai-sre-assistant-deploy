@@ -29,6 +29,15 @@ spec:
           envFrom:
             - configMapRef:
                 name: '{{ .Release.Name }}-config'
+          {{- if .Values.alertmanagerWebhook.enabled }}
+          env:
+            - name: ALERTMANAGER_WEBHOOK_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.alertmanagerWebhook.existingSecret | quote }}
+                  key: {{ .Values.alertmanagerWebhook.secretKey | quote }}
+                  optional: true
+          {{- end }}
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
           readinessProbe:

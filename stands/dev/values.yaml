@@ -20,3 +20,6 @@ grafanaDashboard:
 
 prometheusRule:
   enabled: true
+
+alertmanagerWebhook:
+  enabled: true

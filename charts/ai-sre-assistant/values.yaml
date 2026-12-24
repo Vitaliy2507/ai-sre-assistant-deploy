@@ -48,4 +48,9 @@ prometheusRule:
     window: 15m
     for: 5m
 
+alertmanagerWebhook:
+  enabled: false
+  existingSecret: alertmanager-webhook
+  secretKey: token
+
 config: {}
