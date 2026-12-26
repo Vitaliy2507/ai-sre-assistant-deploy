@@ -1,6 +1,8 @@
 {{- if .Values.prometheusRule.enabled }}
 {{- $errorRate := .Values.prometheusRule.llmErrorRate }}
 {{- $latency := .Values.prometheusRule.llmLatency }}
+{{- $apiErrorRate := .Values.prometheusRule.incidentApiErrorRate }}
+{{- $apiLatency := .Values.prometheusRule.incidentApiLatency }}
 apiVersion: monitoring.coreos.com/v1
 kind: PrometheusRule
 metadata:
@@ -98,4 +100,56 @@ spec:
           annotations:
             summary: High latency in LLM service
             description: The 95th percentile of successful LLM request durations exceeds {{ $latency.threshold }} seconds over the last {{ $latency.window }}.
+        - alert: HighIncidentAPIErrorRate
+          expr: |
+            (
+              sum(increase(http_requests_total{
+                namespace="{{ .Release.Namespace }}", job="{{ .Release.Name }}",
+                method="POST", route="/incident/analyze", status_code=~"5.."
+              }[{{ $apiErrorRate.window }}]))
+              /
+              sum(increase(http_requests_total{
+                namespace="{{ .Release.Namespace }}", job="{{ .Release.Name }}",
+                method="POST", route="/incident/analyze", status_code=~"[25].."
+              }[{{ $apiErrorRate.window }}]))
+            ) > {{ $apiErrorRate.threshold }}
+            and
+            (
+              sum(increase(http_requests_total{
+                namespace="{{ .Release.Namespace }}", job="{{ .Release.Name }}",
+                method="POST", route="/incident/analyze", status_code=~"[25].."
+              }[{{ $apiErrorRate.window }}])) >= {{ $apiErrorRate.minRequests }}
+            )
+          for: {{ $apiErrorRate.for | quote }}
+          labels:
+            severity: critical
+            service: {{ .Release.Name | quote }}
+            namespace: {{ .Release.Namespace | quote }}
+          annotations:
+            summary: High Incident API error rate
+            description: POST /incident/analyze exceeds {{ mulf $apiErrorRate.threshold 100 }}% HTTP 5xx among 2xx and 5xx responses over {{ $apiErrorRate.window }}.
+        - alert: HighIncidentAPILatency
+          expr: |
+            histogram_quantile(
+              0.95,
+              sum by (le) (rate(http_request_duration_seconds_bucket{
+                namespace="{{ .Release.Namespace }}", job="{{ .Release.Name }}",
+                method="POST", route="/incident/analyze", status_code=~"2.."
+              }[{{ $apiLatency.window }}]))
+            ) > {{ $apiLatency.threshold }}
+            and
+            (
+              sum(increase(http_request_duration_seconds_count{
+                namespace="{{ .Release.Namespace }}", job="{{ .Release.Name }}",
+                method="POST", route="/incident/analyze", status_code=~"2.."
+              }[{{ $apiLatency.window }}])) >= {{ $apiLatency.minRequests }}
+            )
+          for: {{ $apiLatency.for | quote }}
+          labels:
+            severity: warning
+            service: {{ .Release.Name | quote }}
+            namespace: {{ .Release.Namespace | quote }}
+          annotations:
+            summary: High Incident API latency
+            description: Successful POST /incident/analyze p95 exceeds {{ $apiLatency.threshold }} seconds over {{ $apiLatency.window }}.
 {{- end }}

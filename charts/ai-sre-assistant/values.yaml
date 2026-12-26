@@ -33,6 +33,18 @@ prometheusRule:
   enabled: false
   release: monitoring
 
+  incidentApiErrorRate:
+    threshold: 0.05
+    minRequests: 20
+    window: 15m
+    for: 5m
+
+  incidentApiLatency:
+    threshold: 180
+    minRequests: 20
+    window: 15m
+    for: 5m
+
   serviceDown:
     for: 2m
 
